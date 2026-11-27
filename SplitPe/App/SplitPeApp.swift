@@ -1,0 +1,112 @@
+import SwiftUI
+
+@main
+struct SplitPeApp: App {
+    @StateObject private var store = AppStore()
+    @Environment(\.scenePhase) private var scenePhase
+
+    var body: some Scene {
+        WindowGroup {
+            Group {
+                if store.settings.onboarded {
+                    RootTabView()
+                } else {
+                    OnboardingView()
+                }
+            }
+            .environmentObject(store)
+            .accentColor(.brand)
+            .onAppear { store.settings.appearance.apply() }
+            .onChange(of: store.settings.appearance) { $0.apply() }
+        }
+        .onChange(of: scenePhase) { phase in
+            if phase == .active {
+                store.processRecurring()
+                store.settings.appearance.apply()
+            }
+        }
+    }
+}
+
+struct RootTabView: View {
+    @State private var tab = 0
+    var body: some View {
+        TabView(selection: $tab) {
+            GroupsListView()
+                .tabItem { Label("Groups", systemImage: "person.3.fill") }.tag(0)
+            FriendsListView()
+                .tabItem { Label("Friends", systemImage: "person.2.fill") }.tag(1)
+            ActivityView()
+                .tabItem { Label("Activity", systemImage: "clock.fill") }.tag(2)
+            AccountView()
+                .tabItem { Label("Account", systemImage: "person.crop.circle.fill") }.tag(3)
+        }
+    }
+}
+
+// MARK: - Sheet routing (one sheet modifier per screen; iOS 14 breaks with several)
+
+struct ExpensePreset {
+    var groupId: UUID?
+    var friendIds: [UUID] = []
+}
+
+struct SettlePreset {
+    var from: UUID
+    var to: UUID
+    var amount: Int
+    var currency: String
+    var groupId: UUID?
+}
+
+enum SheetRoute: Identifiable {
+    case addExpense(ExpensePreset)
+    case editExpense(Expense)
+    case settleUp(SettlePreset?, groupId: UUID?, friendId: UUID?)
+    case newGroup
+    case addFriend
+    case editFriend(Person)
+    case groupSettings(UUID)
+    case share([Any])
+
+    var id: String {
+        switch self {
+        case .addExpense: return "add"
+        case .editExpense(let e): return "edit-\(e.id)"
+        case .settleUp: return "settle"
+        case .newGroup: return "newGroup"
+        case .addFriend: return "addFriend"
+        case .editFriend(let p): return "editFriend-\(p.id)"
+        case .groupSettings(let id): return "settings-\(id)"
+        case .share: return "share"
+        }
+    }
+}
+
+struct SheetHost: ViewModifier {
+    @Binding var route: SheetRoute?
+    @EnvironmentObject var store: AppStore
+
+    func body(content: Content) -> some View {
+        content.sheet(item: $route) { r in
+            Group {
+                switch r {
+                case .addExpense(let p): AddExpenseView(preset: p, editing: nil)
+                case .editExpense(let e): AddExpenseView(preset: ExpensePreset(groupId: e.groupId), editing: e)
+                case .settleUp(let p, let g, let f): SettleUpView(preset: p, groupId: g, friendId: f)
+                case .newGroup: NewGroupView()
+                case .addFriend: FriendFormView(editing: nil)
+                case .editFriend(let p): FriendFormView(editing: p)
+                case .groupSettings(let id): GroupSettingsView(groupId: id)
+                case .share(let items): ShareSheet(items: items)
+                }
+            }
+            .environmentObject(store)
+            .accentColor(.brand)
+        }
+    }
+}
+
+extension View {
+    func sheetHost(_ route: Binding<SheetRoute?>) -> some View { modifier(SheetHost(route: route)) }
+}

@@ -48,7 +48,7 @@ struct AddExpenseView: View {
                     }
                 }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Save") { save() }.font(.body.weight(.semibold))
+                    Button("Save") { save() }.font(Typeface.ui(.body, .semibold))
                 }
             }
             .actionSheet(isPresented: $confirmDiscard) {
@@ -124,7 +124,7 @@ struct AddExpenseView: View {
                     }
                 } label: {
                     Text(Money.symbol(draft.currency))
-                        .font(.title2.weight(.semibold))
+                        .font(Typeface.display(.title2, .semibold))
                         .foregroundColor(.primary)
                         .frame(width: 44, height: 44)
                         .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Color.tile))
@@ -132,7 +132,7 @@ struct AddExpenseView: View {
                 .accessibilityLabel("Currency: \(draft.currency)")
                 TextField("0.00", text: $draft.amountText)
                     .keyboardType(.decimalPad)
-                    .font(.system(size: amountSize, weight: .bold).monospacedDigit())
+                    .font(.system(size: amountSize, weight: .bold, design: .serif).monospacedDigit())
                     .accessibilityLabel("Amount")
             }
             .padding(.vertical, 4)
@@ -157,10 +157,10 @@ struct AddExpenseView: View {
                         Text(store.name(id, full: true))
                         Spacer()
                         VStack(alignment: .trailing, spacing: 1) {
-                            Text("owes \(Money.format(owed[id] ?? 0, draft.currency))").font(.footnote.monospacedDigit())
+                            Text("owes \(Money.format(owed[id] ?? 0, draft.currency))").font(Typeface.money(.footnote))
                             if net != 0 {
                                 Text(net > 0 ? "gets back \(Money.format(net, draft.currency))" : "pays back \(Money.format(-net, draft.currency))")
-                                    .font(.caption.monospacedDigit())
+                                    .font(Typeface.money(.caption))
                                     .foregroundColor(net > 0 ? .owed : .owe)
                             }
                         }
@@ -227,7 +227,7 @@ struct AddExpenseView: View {
     private func save() {
         guard draft.validationError == nil, let e = draft.build(createdBy: store.me.id) else {
             withAnimation { showErrors = true }
-            UINotificationFeedbackGenerator().notificationOccurred(.error)
+            Haptics.warning()
             return
         }
         store.upsert(e, receipt: draft.receiptImage)
@@ -251,7 +251,7 @@ struct ParticipantsPickerView: View {
                         title: "No group – just friends", selected: draft.groupId == nil)
                 }
                 ForEach(store.groups.filter { !$0.isArchived || $0.id == draft.groupId }) { g in
-                    Button { draft.apply(group: g) } label: {
+                    Button { draft.apply(group: g); Haptics.selection() } label: {
                         row(icon: AnyView(GroupIcon(group: g, size: 32)), title: g.name, selected: draft.groupId == g.id)
                     }
                 }
@@ -264,6 +264,7 @@ struct ParticipantsPickerView: View {
                             var others = draft.participantIds.filter { $0 != store.me.id }
                             if on { others.removeAll { $0 == f.id } } else { others.append(f.id) }
                             draft.apply(group: nil, friends: others)
+                            Haptics.selection()
                         } label: {
                             row(icon: AnyView(Avatar(person: f, size: 32)), title: f.name, selected: on, multi: true)
                         }
@@ -293,7 +294,7 @@ struct ParticipantsPickerView: View {
                 Image(systemName: selected ? "checkmark.circle.fill" : "circle")
                     .foregroundColor(selected ? .brand : Color(.tertiaryLabel)).imageScale(.large)
             } else if selected {
-                Image(systemName: "checkmark").foregroundColor(.brand).font(.body.weight(.semibold))
+                Image(systemName: "checkmark").foregroundColor(.brand).font(Typeface.ui(.body, .semibold))
             }
         }
         .contentShape(Rectangle())
@@ -315,13 +316,14 @@ struct CategoryPickerView: View {
                     Button {
                         draft.category = c
                         draft.categoryLocked = true
+                        Haptics.selection()
                         presentationMode.wrappedValue.dismiss()
                     } label: {
                         VStack(spacing: 8) {
                             CategoryIcon(category: c, size: 52)
                                 .overlay(RoundedRectangle(cornerRadius: 15, style: .continuous)
                                     .stroke(Color.brand, lineWidth: draft.category == c ? 3 : 0).padding(-4))
-                            Text(c.title).font(.caption).foregroundColor(.primary).multilineTextAlignment(.center).lineLimit(2)
+                            Text(c.title).font(Typeface.ui(.caption)).foregroundColor(.primary).multilineTextAlignment(.center).lineLimit(2)
                         }
                         .frame(maxWidth: .infinity, minHeight: 96)
                     }
@@ -368,13 +370,13 @@ struct PaidByView: View {
             } else {
                 Section(header: Text("Who paid?").textCase(nil)) {
                     ForEach(draft.participantIds, id: \.self) { id in
-                        Button { draft.singlePayer = id } label: {
+                        Button { draft.singlePayer = id; Haptics.selection() } label: {
                             HStack {
                                 Avatar(person: store.person(id), size: 32)
                                 Text(store.name(id, full: true)).foregroundColor(.primary)
                                 Spacer()
                                 if draft.singlePayer == id {
-                                    Image(systemName: "checkmark").foregroundColor(.brand).font(.body.weight(.semibold))
+                                    Image(systemName: "checkmark").foregroundColor(.brand).font(Typeface.ui(.body, .semibold))
                                 }
                             }
                             .contentShape(Rectangle())
@@ -403,6 +405,7 @@ struct SplitOptionsView: View {
                 Picker("Split method", selection: Binding(get: { draft.method }, set: { m in
                     draft.method = m
                     draft.resetInputs(for: m)
+                    Haptics.selection()
                 })) {
                     ForEach(SplitMethod.allCases) { Text($0.tabLabel).tag($0) }
                 }
@@ -428,7 +431,7 @@ struct SplitOptionsView: View {
                             Avatar(person: store.person(id), size: 28)
                             Text(store.name(id, full: true))
                             Spacer()
-                            Text(Money.format(owed[id] ?? 0, draft.currency)).font(.body.monospacedDigit())
+                            Text(Money.format(owed[id] ?? 0, draft.currency)).font(Typeface.money(.body))
                         }
                     }
                 }
@@ -447,6 +450,7 @@ struct SplitOptionsView: View {
             let on = draft.included.contains(id)
             Button {
                 if on { draft.included.remove(id) } else { draft.included.insert(id) }
+                Haptics.selection()
             } label: {
                 HStack {
                     Image(systemName: on ? "checkmark.circle.fill" : "circle")
@@ -454,7 +458,7 @@ struct SplitOptionsView: View {
                     Avatar(person: store.person(id), size: 32)
                     Text(name).foregroundColor(.primary)
                     Spacer()
-                    Text(on ? Money.format(owed, draft.currency) : "—").foregroundColor(.secondary).font(.body.monospacedDigit())
+                    Text(on ? Money.format(owed, draft.currency) : "—").foregroundColor(.secondary).font(Typeface.money(.body))
                 }
                 .contentShape(Rectangle())
             }
@@ -465,7 +469,7 @@ struct SplitOptionsView: View {
                 VStack(alignment: .leading, spacing: 1) {
                     Text(name)
                     if draft.method != .exact {
-                        Text(Money.format(owed, draft.currency)).font(.caption.monospacedDigit()).foregroundColor(.secondary)
+                        Text(Money.format(owed, draft.currency)).font(Typeface.money(.caption)).foregroundColor(.secondary)
                     }
                 }
                 Spacer()
@@ -480,7 +484,7 @@ struct SplitOptionsView: View {
                     .frame(minHeight: 36)
                     .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Color(.tertiarySystemFill)))
                 if draft.method == .percent { Text("%").foregroundColor(.secondary) }
-                if draft.method == .shares { Text("shares").font(.footnote).foregroundColor(.secondary) }
+                if draft.method == .shares { Text("shares").font(Typeface.ui(.footnote)).foregroundColor(.secondary) }
             }
         }
     }
@@ -511,7 +515,7 @@ struct SplitOptionsView: View {
                 Section(header: HStack {
                     Text("Item \(pos + 1)").textCase(nil)
                     Spacer()
-                    Button("Remove") { draft.items.removeAll { $0.id == itemId } }.font(.footnote).foregroundColor(.red)
+                    Button("Remove") { draft.items.removeAll { $0.id == itemId } }.font(Typeface.ui(.footnote)).foregroundColor(.red)
                 }) {
                     HStack {
                         TextField("Item name", text: Binding(get: { draft.items.first { $0.id == itemId }?.name ?? "" },
@@ -527,10 +531,11 @@ struct SplitOptionsView: View {
                                 Button {
                                     guard let i = draft.items.firstIndex(where: { $0.id == itemId }) else { return }
                                     if on { draft.items[i].participantIds.removeAll { $0 == pid } } else { draft.items[i].participantIds.append(pid) }
+                                    Haptics.selection()
                                 } label: {
                                     HStack(spacing: 6) {
                                         Avatar(person: store.person(pid), size: 24)
-                                        Text(store.name(pid)).font(.subheadline)
+                                        Text(store.name(pid)).font(Typeface.ui(.subheadline))
                                     }
                                     .padding(.leading, 4).padding(.trailing, 10)
                                     .frame(minHeight: 36)

@@ -61,9 +61,9 @@ struct OnboardingView: View {
 
             VStack(alignment: .leading, spacing: 10) {
                 Text("Split the bill.\nSettle in a tap.")
-                    .font(Font.largeTitle.weight(.bold))
+                    .font(Typeface.display(.largeTitle, .bold))
                 Text("Track what you share with friends, flatmates and trips — then pay back with any UPI app.")
-                    .font(.body)
+                    .font(Typeface.ui(.body))
                     .foregroundColor(.secondary)
             }
 
@@ -114,12 +114,12 @@ struct OnboardingView: View {
             }
             if !upi.isEmpty && !upiValid {
                 Text("A UPI ID looks like name@bank, for example aryan@ybl.")
-                    .font(.footnote).foregroundColor(.owe)
+                    .font(Typeface.ui(.footnote)).foregroundColor(.owe)
             }
             VStack(alignment: .leading, spacing: 10) {
-                Text("Where to find it").font(.subheadline.weight(.semibold))
+                Text("Where to find it").font(Typeface.ui(.subheadline, .semibold))
                 Text("Open GPay, PhonePe or Paytm and tap your profile photo — your UPI ID is shown under your name, e.g. name@okaxis.")
-                    .font(.footnote).foregroundColor(.secondary)
+                    .font(Typeface.ui(.footnote)).foregroundColor(.secondary)
             }
             .padding(16)
             .background(Color(.secondarySystemBackground))
@@ -134,15 +134,15 @@ struct OnboardingView: View {
                 ForEach(Money.currencies, id: \.self) { code in
                     Button {
                         currency = code
-                        Haptics.tap()
+                        Haptics.selection()
                     } label: {
                         HStack {
-                            Text(Money.symbol(code)).font(.body.weight(.semibold)).foregroundColor(.secondary).frame(width: 44, alignment: .leading)
+                            Text(Money.symbol(code)).font(Typeface.ui(.body, .semibold)).foregroundColor(.secondary).frame(width: 44, alignment: .leading)
                             Text(Locale.current.localizedString(forCurrencyCode: code) ?? code).foregroundColor(.primary)
                             Spacer()
                             Text(code).foregroundColor(.secondary)
                             if currency == code {
-                                Image(systemName: "checkmark").foregroundColor(.brand).font(.body.weight(.semibold))
+                                Image(systemName: "checkmark").foregroundColor(.brand).font(Typeface.ui(.body, .semibold))
                             }
                         }
                         .frame(minHeight: 48)
@@ -172,7 +172,7 @@ struct OnboardingView: View {
                 Button("Continue") { endEditing(); withAnimation { step = 3 } }
                     .buttonStyle(PrimaryButtonStyle()).disabled(!upiValid)
                 Button("Skip for now") { upi = ""; endEditing(); withAnimation { step = 3 } }
-                    .font(.subheadline).frame(minHeight: 44)
+                    .font(Typeface.ui(.subheadline)).frame(minHeight: 44)
             }
         default:
             Button("Start splitting") {
@@ -204,8 +204,8 @@ private struct StepHeader: View {
     let subtitle: String
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text(title).font(Font.title.weight(.bold))
-            Text(subtitle).font(.body).foregroundColor(.secondary)
+            Text(title).font(Typeface.display(.title, .bold))
+            Text(subtitle).font(Typeface.ui(.body)).foregroundColor(.secondary)
         }
     }
 }
@@ -215,9 +215,9 @@ struct FieldBox<Content: View>: View {
     @ViewBuilder let content: () -> Content
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text(label).font(.footnote.weight(.semibold)).foregroundColor(.secondary)
+            Text(label).font(Typeface.ui(.footnote, .semibold)).foregroundColor(.secondary)
             content()
-                .font(.title3)
+                .font(Typeface.ui(.title3))
                 .padding(.horizontal, 14)
                 .frame(minHeight: 52)
                 .background(Color(.tertiarySystemFill))
@@ -232,7 +232,7 @@ private struct FeatureRow: View {
     var body: some View {
         HStack(spacing: 16) {
             Image(systemName: symbol).font(.system(size: Metrics.iconMD, weight: .regular)).frame(width: 28).accessibilityHidden(true)
-            Text(text).font(.body)
+            Text(text).font(Typeface.ui(.body))
             Spacer(minLength: 0)
         }
         .frame(minHeight: 48)
@@ -245,23 +245,23 @@ private struct ReceiptIllustration: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack {
-                Text("Dinner at Thalassa").font(.subheadline.weight(.semibold))
+                Text("Dinner at Thalassa").font(Typeface.ui(.subheadline, .semibold))
                 Spacer()
-                Text("₹2,400").font(.subheadline.weight(.semibold).monospacedDigit())
+                Text("₹2,400").font(Typeface.money(.subheadline, .semibold))
             }
             PerforatedDivider()
             ForEach(rows, id: \.0) { name, amt in
                 HStack {
-                    Text(name).font(.footnote).foregroundColor(.secondary)
+                    Text(name).font(Typeface.ui(.footnote)).foregroundColor(.secondary)
                     Spacer()
-                    Text(amt).font(.footnote.monospacedDigit()).foregroundColor(.secondary)
+                    Text(amt).font(Typeface.money(.footnote)).foregroundColor(.secondary)
                 }
             }
             PerforatedDivider()
             HStack {
-                Text("Rahul owes you").font(.footnote.weight(.semibold)).foregroundColor(.owed)
+                Text("Rahul owes you").font(Typeface.ui(.footnote, .semibold)).foregroundColor(.owed)
                 Spacer()
-                Text("₹800").font(.footnote.weight(.semibold).monospacedDigit()).foregroundColor(.owed)
+                Text("₹800").font(Typeface.money(.footnote, .semibold)).foregroundColor(.owed)
             }
         }
         .padding(18)

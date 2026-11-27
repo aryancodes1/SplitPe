@@ -5,6 +5,11 @@ struct SplitPeApp: App {
     @StateObject private var store = AppStore()
     @Environment(\.scenePhase) private var scenePhase
 
+    init() {
+        Typeface.applyUIKitAppearance()
+        Haptics.prepare()
+    }
+
     var body: some Scene {
         WindowGroup {
             Group {
@@ -16,6 +21,7 @@ struct SplitPeApp: App {
             }
             .environmentObject(store)
             .accentColor(.brand)
+            .font(Typeface.ui(.body))
             .onAppear { store.settings.appearance.apply() }
             .onChange(of: store.settings.appearance) { $0.apply() }
         }
@@ -65,13 +71,13 @@ struct UndoBanner: View {
     var body: some View {
         HStack(spacing: 12) {
             Image(systemName: "trash").font(.system(size: 15, weight: .regular)).accessibilityHidden(true)
-            Text(item.message).font(.subheadline).lineLimit(1)
+            Text(item.message).font(Typeface.ui(.subheadline, .medium)).lineLimit(1)
             Spacer(minLength: 8)
             Button {
                 withAnimation(.easeOut(duration: 0.2)) { store.undoDelete() }
-                Haptics.tap()
+                Haptics.undo()
             } label: {
-                Text("Undo").font(.subheadline.weight(.semibold)).frame(minWidth: 44, minHeight: 44)
+                Text("Undo").font(Typeface.ui(.subheadline, .bold)).frame(minWidth: 44, minHeight: 44)
             }
         }
         .foregroundColor(.onBrand)
@@ -151,6 +157,7 @@ struct SheetHost: ViewModifier {
             }
             .environmentObject(store)
             .accentColor(.brand)
+            .font(Typeface.ui(.body))
         }
     }
 }

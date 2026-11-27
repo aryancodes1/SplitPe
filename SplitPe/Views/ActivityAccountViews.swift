@@ -26,7 +26,7 @@ struct ActivityView: View {
                         NoResultsRow(query: search) { search = "" }
                     }
                     ForEach(Self.buckets(items), id: \.0) { title, rows in
-                        Section(header: Text(title).textCase(nil).font(.footnote.weight(.semibold))) {
+                        Section(header: Text(title).textCase(nil).font(Typeface.ui(.footnote, .semibold))) {
                             ForEach(rows) { a in
                                 if let eid = a.expenseId, store.expense(eid) != nil {
                                     NavigationLink(destination: ExpenseDetailView(expenseId: eid)) { ActivityRow(activity: a) }
@@ -81,11 +81,11 @@ private struct ActivityRow: View {
                     .accessibilityHidden(true)
             }
             VStack(alignment: .leading, spacing: 3) {
-                Text(activity.text).font(.subheadline)
+                Text(activity.text).font(Typeface.ui(.subheadline))
                 if !activity.detail.isEmpty {
-                    Text(activity.detail).font(.footnote.weight(.medium)).foregroundColor(detailColor)
+                    Text(activity.detail).font(Typeface.ui(.footnote, .medium)).foregroundColor(detailColor)
                 }
-                Text(Fmt.ago(activity.date)).font(.caption).foregroundColor(.secondary)
+                Text(Fmt.ago(activity.date)).font(Typeface.ui(.caption)).foregroundColor(.secondary)
             }
         }
         .padding(.vertical, 4)
@@ -112,6 +112,7 @@ struct AccountView: View {
     @EnvironmentObject var store: AppStore
     @State private var route: SheetRoute?
     @State private var editing = false
+    @AppStorage(Haptics.enabledKey) private var hapticsOn = true
 
     var body: some View {
         NavigationView {
@@ -120,9 +121,9 @@ struct AccountView: View {
                     HStack(spacing: 14) {
                         Avatar(person: store.me, size: 60)
                         VStack(alignment: .leading, spacing: 3) {
-                            Text(store.me.name).font(.title3.weight(.semibold))
+                            Text(store.me.name).font(Typeface.ui(.title3, .semibold))
                             Text(store.me.upiId.isEmpty ? "No UPI ID added" : store.me.upiId)
-                                .font(.subheadline).foregroundColor(store.me.upiId.isEmpty ? .owe : .secondary)
+                                .font(Typeface.ui(.subheadline)).foregroundColor(store.me.upiId.isEmpty ? .owe : .secondary)
                         }
                         Spacer()
                         Button("Edit") { editing = true }.buttonStyle(SecondaryButtonStyle())
@@ -140,14 +141,21 @@ struct AccountView: View {
 
                 Section(header: Text("Appearance").textCase(nil)) {
                     Picker("Appearance", selection: Binding(get: { store.settings.appearance },
-                                                            set: { store.settings.appearance = $0; store.save() })) {
+                                                            set: { store.settings.appearance = $0; store.save(); Haptics.selection() })) {
                         ForEach(AppearanceMode.allCases) { Text($0.title).tag($0) }
                     }
                     .pickerStyle(SegmentedPickerStyle())
                     .padding(.vertical, 4)
                 }
 
-                Section(header: Text("Preferences").textCase(nil)) {
+                Section(header: Text("Preferences").textCase(nil),
+                        footer: Text("Gentle taps when you pick, save, pay or delete something.")) {
+                    Toggle(isOn: Binding(get: { hapticsOn }, set: { v in
+                        hapticsOn = v
+                        if v { Haptics.selection() }
+                    })) {
+                        Label("Haptics", systemImage: "waveform")
+                    }
                     Picker(selection: Binding(get: { store.settings.defaultCurrency },
                                               set: { store.settings.defaultCurrency = $0; store.save() })) {
                         ForEach(Money.currencies, id: \.self) { Text("\($0) (\(Money.symbol($0)))").tag($0) }
@@ -242,7 +250,7 @@ struct ProfileEditView: View {
                         store.updateMe(p)
                         presentationMode.wrappedValue.dismiss()
                     }
-                    .font(.body.weight(.semibold))
+                    .font(Typeface.ui(.body, .semibold))
                     .disabled(!upiOK || p.name.trimmingCharacters(in: .whitespaces).isEmpty)
                 }
             }
@@ -260,7 +268,7 @@ struct MyUPIQRView: View {
         return ScrollView {
             VStack(spacing: 20) {
                 Avatar(person: store.me, size: 64)
-                Text(store.me.name).font(.title2.weight(.bold))
+                Text(store.me.name).font(Typeface.display(.title2, .bold))
                 if let img = QR.make(link) {
                     Image(uiImage: img)
                         .interpolation(.none)
@@ -272,8 +280,8 @@ struct MyUPIQRView: View {
                         .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
                         .accessibilityLabel("UPI QR code for \(store.me.upiId)")
                 }
-                Text(store.me.upiId).font(.headline.monospacedDigit())
-                Text("Scan with GPay, PhonePe, Paytm or any UPI app").font(.footnote).foregroundColor(.secondary)
+                Text(store.me.upiId).font(Typeface.money(.headline))
+                Text("Scan with GPay, PhonePe, Paytm or any UPI app").font(Typeface.ui(.footnote)).foregroundColor(.secondary)
             }
             .padding(24)
             .frame(maxWidth: .infinity)

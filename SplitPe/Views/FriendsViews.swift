@@ -38,15 +38,15 @@ struct FriendsListView: View {
                                 .listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 0, trailing: 0))
                             .listRowBackground(Color.clear)
                         }
-                        Section(header: Text(filter.rawValue).textCase(nil).font(.footnote.weight(.semibold))) {
+                        Section(header: Text(filter.rawValue).textCase(nil).font(Typeface.ui(.footnote, .semibold))) {
                             ForEach(visible, id: \.0.id) { p, bal in
                                 NavigationLink(destination: FriendDetailView(friendId: p.id)) {
                                     HStack(spacing: 12) {
                                         Avatar(person: p, size: 44)
                                         VStack(alignment: .leading, spacing: 2) {
-                                            Text(p.name).font(.body.weight(.medium))
+                                            Text(p.name).font(Typeface.ui(.body, .medium))
                                             if !p.upiId.isEmpty {
-                                                Text(p.upiId).font(.caption).foregroundColor(.secondary)
+                                                Text(p.upiId).font(Typeface.ui(.caption)).foregroundColor(.secondary)
                                             }
                                         }
                                         Spacer()
@@ -121,15 +121,15 @@ struct FriendDetailView: View {
                     Section {
                         VStack(spacing: 12) {
                             Avatar(person: friend, size: 76)
-                            Text(friend.name).font(.title2.weight(.bold))
+                            Text(friend.name).font(Typeface.display(.title2, .bold))
                             if !friend.upiId.isEmpty {
-                                Label(friend.upiId, systemImage: "checkmark.seal.fill").font(.footnote).foregroundColor(.secondary)
+                                Label(friend.upiId, systemImage: "checkmark.seal.fill").font(Typeface.ui(.footnote)).foregroundColor(.secondary)
                             }
                             if lines.isEmpty {
-                                Text("You are all settled up").font(.headline).foregroundColor(.secondary)
+                                Text("You are all settled up").font(Typeface.ui(.headline, .semibold)).foregroundColor(.secondary)
                             } else {
                                 ForEach(lines.indices, id: \.self) { i in
-                                    Text(lines[i].text).font(.headline).foregroundColor(lines[i].tone.color)
+                                    Text(lines[i].text).font(Typeface.ui(.headline, .semibold)).foregroundColor(lines[i].tone.color)
                                 }
                             }
                             HStack(spacing: 8) {
@@ -256,7 +256,7 @@ struct FriendFormView: View {
                         Haptics.success()
                         presentationMode.wrappedValue.dismiss()
                     }
-                    .font(.body.weight(.semibold))
+                    .font(Typeface.ui(.body, .semibold))
                     .disabled(!canSave)
                 }
             }

@@ -98,7 +98,7 @@ struct GroupsListView: View {
     }
 
     private var filterHeader: some View {
-        Text(showArchived ? "Archived" : filter.rawValue).textCase(nil).font(.footnote.weight(.semibold))
+        Text(showArchived ? "Archived" : filter.rawValue).textCase(nil).font(Typeface.ui(.footnote, .semibold))
     }
 }
 
@@ -112,15 +112,15 @@ struct OverallHeader: View {
                 let positive = first.value > 0
                 VStack(alignment: .leading, spacing: 2) {
                     Text(Money.format(abs(first.value), first.key))
-                        .font(Font.largeTitle.weight(.bold).monospacedDigit())
+                        .font(Typeface.money(.largeTitle, .bold))
                         .foregroundColor(positive ? .owed : .owe)
                         .minimumScaleFactor(0.6)
                         .lineLimit(1)
                     Text(positive ? "You are owed overall" : "You owe overall")
-                        .font(.subheadline).foregroundColor(.secondary)
+                        .font(Typeface.ui(.subheadline)).foregroundColor(.secondary)
                     ForEach(entries.dropFirst(), id: \.key) { cur, v in
                         Text("\(v > 0 ? "+ owed" : "+ you owe") \(Money.format(abs(v), cur))")
-                            .font(.footnote.monospacedDigit()).foregroundColor(v > 0 ? .owed : .owe)
+                            .font(Typeface.money(.footnote)).foregroundColor(v > 0 ? .owed : .owe)
                     }
                 }
                 PerforatedDivider().padding(.vertical, 2)
@@ -129,8 +129,8 @@ struct OverallHeader: View {
                     MiniTotal(label: "You owe", dict: store.totalIOwe(), color: .owe)
                 }
             } else {
-                Text("All settled").font(Font.largeTitle.weight(.bold))
-                Text("No one owes anything right now.").font(.subheadline).foregroundColor(.secondary)
+                Text("All settled").font(Typeface.display(.largeTitle, .bold))
+                Text("No one owes anything right now.").font(Typeface.ui(.subheadline)).foregroundColor(.secondary)
             }
         }
         .padding(.vertical, 8)
@@ -146,7 +146,7 @@ private struct MiniTotal: View {
         VStack(alignment: .leading, spacing: 3) {
             Text(label).eyebrow()
             Text(dict.isEmpty ? "—" : dict.sorted { $0.key < $1.key }.map { Money.format($0.value, $0.key) }.joined(separator: " + "))
-                .font(.body.weight(.semibold).monospacedDigit())
+                .font(Typeface.money(.body, .semibold))
                 .foregroundColor(dict.isEmpty ? .secondary : .primary)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -162,15 +162,15 @@ struct GroupRow: View {
         HStack(spacing: 14) {
             GroupIcon(group: group, size: 52)
             VStack(alignment: .leading, spacing: 3) {
-                Text(group.name).font(.headline).lineLimit(1)
+                Text(group.name).font(Typeface.ui(.headline, .semibold)).lineLimit(1)
                 if debts.isEmpty {
                     Text(store.expenses(inGroup: group.id).isEmpty ? "No expenses" : "settled up")
-                        .font(.footnote).foregroundColor(.secondary)
+                        .font(Typeface.ui(.footnote)).foregroundColor(.secondary)
                 } else {
                     ForEach(debts.prefix(1)) { d in
-                        Text(debtLine(d)).font(.footnote).foregroundColor(.secondary).lineLimit(1).minimumScaleFactor(0.85)
+                        Text(debtLine(d)).font(Typeface.ui(.footnote)).foregroundColor(.secondary).lineLimit(1).minimumScaleFactor(0.85)
                     }
-                    if debts.count > 1 { Text("+ \(debts.count - 1) more").font(.footnote).foregroundColor(.secondary) }
+                    if debts.count > 1 { Text("+ \(debts.count - 1) more").font(Typeface.ui(.footnote)).foregroundColor(.secondary) }
                 }
             }
             Spacer(minLength: 8)
@@ -229,7 +229,7 @@ struct GroupDetailView: View {
                             .listRowBackground(Color.clear)
                     }
                     ForEach(monthOrder, id: \.self) { month in
-                        Section(header: Text(month).textCase(nil).font(.footnote.weight(.semibold))) {
+                        Section(header: Text(month).textCase(nil).font(Typeface.ui(.footnote, .semibold))) {
                             ForEach(months[month] ?? []) { e in
                                 NavigationLink(destination: ExpenseDetailView(expenseId: e.id)) {
                                     ExpenseRow(expense: e)
@@ -286,27 +286,27 @@ private struct GroupHeader: View {
             HStack(spacing: 12) {
                 GroupIcon(group: group, size: 44)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("\(group.memberIds.count) people · \(group.type.title)").font(.subheadline.weight(.medium))
-                    Text(group.simplifyDebts ? "Debts simplified" : "Debts not simplified").font(.caption).foregroundColor(.secondary)
+                    Text("\(group.memberIds.count) people · \(group.type.title)").font(Typeface.ui(.subheadline, .medium))
+                    Text(group.simplifyDebts ? "Debts simplified" : "Debts not simplified").font(Typeface.ui(.caption)).foregroundColor(.secondary)
                 }
                 .accessibilityElement(children: .combine)
             }
             VStack(alignment: .leading, spacing: 4) {
                 if mine.isEmpty {
-                    Text("You are all settled up in this group.").font(.subheadline).foregroundColor(.secondary)
+                    Text("You are all settled up in this group.").font(Typeface.ui(.subheadline)).foregroundColor(.secondary)
                 } else {
                     ForEach(mine.prefix(3)) { d in
                         if d.to == store.me.id {
                             (Text(store.name(d.from, full: true)) + Text(" owes you ") + Text(Money.format(d.amount, d.currency)).bold())
-                                .font(.subheadline).foregroundColor(.owed)
+                                .font(Typeface.ui(.subheadline)).foregroundColor(.owed)
                         } else {
                             (Text("You owe \(store.name(d.to, full: true)) ") + Text(Money.format(d.amount, d.currency)).bold())
-                                .font(.subheadline).foregroundColor(.owe)
+                                .font(Typeface.ui(.subheadline)).foregroundColor(.owe)
                         }
                     }
                     if mine.count > 3 {
                         Button("+ \(mine.count - 3) more · See all balances") { push = .balances }
-                            .font(.footnote.weight(.semibold))
+                            .font(Typeface.ui(.footnote, .semibold))
                             .buttonStyle(BorderlessButtonStyle())
                             .frame(minHeight: 44)
                     }
@@ -348,8 +348,8 @@ struct ExpenseRow: View {
     var body: some View {
         HStack(spacing: 12) {
             VStack(spacing: 0) {
-                Text(Fmt.monthShort.string(from: expense.date)).font(.caption2).foregroundColor(.secondary)
-                Text(Fmt.day.string(from: expense.date)).font(.title3.weight(.semibold).monospacedDigit()).foregroundColor(.secondary)
+                Text(Fmt.monthShort.string(from: expense.date)).font(Typeface.ui(.caption2)).foregroundColor(.secondary)
+                Text(Fmt.day.string(from: expense.date)).font(Typeface.money(.title3, .semibold)).foregroundColor(.secondary)
             }
             .frame(width: 30)
             .accessibilityHidden(true)
@@ -357,10 +357,10 @@ struct ExpenseRow: View {
             CategoryIcon(category: expense.category, size: 36)
 
             VStack(alignment: .leading, spacing: 2) {
-                Text(titleText).font(.body.weight(.medium)).lineLimit(expense.isPayment ? 2 : 1)
-                Text(subtitle).font(.footnote).foregroundColor(.secondary).lineLimit(1).minimumScaleFactor(0.85)
+                Text(titleText).font(Typeface.ui(.body, .medium)).lineLimit(expense.isPayment ? 2 : 1)
+                Text(subtitle).font(Typeface.ui(.footnote)).foregroundColor(.secondary).lineLimit(1).minimumScaleFactor(0.85)
                 if showGroup, let g = store.group(expense.groupId) {
-                    Text(g.name).font(.caption).foregroundColor(.secondary)
+                    Text(g.name).font(Typeface.ui(.caption)).foregroundColor(.secondary)
                 }
             }
             Spacer(minLength: 6)
@@ -390,13 +390,13 @@ struct ExpenseRow: View {
         let n = expense.net(for: store.me.id)
         VStack(alignment: .trailing, spacing: 2) {
             if n > 0 {
-                Text("you lent").font(.caption).foregroundColor(.owed)
-                Text(Money.format(n, expense.currency)).font(.subheadline.weight(.semibold).monospacedDigit()).foregroundColor(.owed)
+                Text("you lent").font(Typeface.ui(.caption)).foregroundColor(.owed)
+                Text(Money.format(n, expense.currency)).font(Typeface.money(.subheadline, .semibold)).foregroundColor(.owed)
             } else if n < 0 {
-                Text("you owe").font(.caption).foregroundColor(.owe)
-                Text(Money.format(-n, expense.currency)).font(.subheadline.weight(.semibold).monospacedDigit()).foregroundColor(.owe)
+                Text("you owe").font(Typeface.ui(.caption)).foregroundColor(.owe)
+                Text(Money.format(-n, expense.currency)).font(Typeface.money(.subheadline, .semibold)).foregroundColor(.owe)
             } else {
-                Text("not involved").font(.caption).foregroundColor(.secondary)
+                Text("not involved").font(Typeface.ui(.caption)).foregroundColor(.secondary)
             }
         }
     }
@@ -421,13 +421,13 @@ struct GroupBalancesView: View {
                         HStack(spacing: 12) {
                             Avatar(person: store.person(id), size: 40)
                             VStack(alignment: .leading, spacing: 2) {
-                                Text(store.person(id)?.name ?? "Unknown").font(.body.weight(.medium))
+                                Text(store.person(id)?.name ?? "Unknown").font(Typeface.ui(.body, .medium))
                                 if dict.isEmpty {
-                                    Text("settled up").font(.footnote).foregroundColor(.secondary)
+                                    Text("settled up").font(Typeface.ui(.footnote)).foregroundColor(.secondary)
                                 } else {
                                     ForEach(dict.sorted { $0.key < $1.key }, id: \.key) { cur, v in
                                         Text(v > 0 ? "gets back \(Money.format(v, cur)) in total" : "owes \(Money.format(-v, cur)) in total")
-                                            .font(.footnote).foregroundColor(v > 0 ? .owed : .owe)
+                                            .font(Typeface.ui(.footnote)).foregroundColor(v > 0 ? .owed : .owe)
                                     }
                                 }
                             }
@@ -465,14 +465,14 @@ struct DebtRow: View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 8) {
                 Avatar(person: store.person(debt.from), size: 32)
-                Image(systemName: "arrow.right").font(.footnote.weight(.bold)).foregroundColor(.secondary)
+                Image(systemName: "arrow.right").font(Typeface.ui(.footnote, .bold)).foregroundColor(.secondary)
                 Avatar(person: store.person(debt.to), size: 32)
                 (Text(store.name(debt.from, full: true)) + Text(debt.from == store.me.id ? " owe " : " owes ") + Text(debt.to == store.me.id ? "you" : store.name(debt.to, full: true)))
-                    .font(.subheadline)
+                    .font(Typeface.ui(.subheadline))
                     .lineLimit(2)
                 Spacer(minLength: 4)
                 Text(Money.format(debt.amount, debt.currency))
-                    .font(.body.weight(.semibold).monospacedDigit())
+                    .font(Typeface.money(.body, .semibold))
                     .foregroundColor(debt.to == store.me.id ? .owed : (debt.from == store.me.id ? .owe : .primary))
             }
             if debt.from == store.me.id || debt.to == store.me.id {
@@ -559,9 +559,9 @@ struct GroupTotalsView: View {
                         VStack(alignment: .leading, spacing: 6) {
                             HStack {
                                 CategoryIcon(category: cat, size: 28)
-                                Text(cat.title).font(.subheadline)
+                                Text(cat.title).font(Typeface.ui(.subheadline))
                                 Spacer()
-                                Text(Money.format(amt, group.currency)).font(.subheadline.weight(.semibold).monospacedDigit())
+                                Text(Money.format(amt, group.currency)).font(Typeface.money(.subheadline, .semibold))
                             }
                             GeometryReader { geo in
                                 ZStack(alignment: .leading) {
@@ -582,9 +582,9 @@ struct GroupTotalsView: View {
                         let paid = list.reduce(0) { $0 + ($1.paid[id] ?? 0) }
                         HStack {
                             Avatar(person: store.person(id), size: 28)
-                            Text(store.person(id)?.name ?? "?").font(.subheadline)
+                            Text(store.person(id)?.name ?? "?").font(Typeface.ui(.subheadline))
                             Spacer()
-                            Text(Money.format(paid, group.currency)).font(.subheadline.monospacedDigit()).foregroundColor(.secondary)
+                            Text(Money.format(paid, group.currency)).font(Typeface.money(.subheadline)).foregroundColor(.secondary)
                         }
                     }
                 }
@@ -601,9 +601,9 @@ private struct TotalRow: View {
     var emphasized = false
     var body: some View {
         HStack {
-            Text(label).font(emphasized ? .body.weight(.semibold) : .body)
+            Text(label).font(emphasized ? Typeface.ui(.body, .semibold) : Typeface.ui(.body))
             Spacer()
-            Text(value).font((emphasized ? Font.title3.weight(.bold) : Font.body.weight(.medium)).monospacedDigit())
+            Text(value).font((emphasized ? Typeface.money(.title3, .bold) : Typeface.money(.body, .medium)))
         }
         .padding(.vertical, 2)
     }
@@ -618,7 +618,7 @@ struct WhiteboardView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             Text("Notes everyone in the group can see — wifi passwords, house rules, trip plans.")
-                .font(.footnote).foregroundColor(.secondary)
+                .font(Typeface.ui(.footnote)).foregroundColor(.secondary)
             TextEditor(text: $text)
                 .padding(8)
                 .background(Color.cardBG)
@@ -651,16 +651,16 @@ struct NewGroupView: View {
             Form {
                 Section(header: Text("Group name")) {
                     TextField("e.g. Goa Trip", text: $name)
-                        .font(.title3)
+                        .font(Typeface.ui(.title3))
                         .frame(minHeight: 44)
                 }
                 Section(header: Text("Type")) {
                     LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 5), spacing: 8) {
                         ForEach(GroupType.allCases) { t in
-                            Button { type = t } label: {
+                            Button { type = t; Haptics.selection() } label: {
                                 VStack(spacing: 6) {
-                                    Image(systemName: t.symbol).font(.title3)
-                                    Text(t.title).font(.caption)
+                                    Image(systemName: t.symbol).font(Typeface.ui(.title3))
+                                    Text(t.title).font(Typeface.ui(.caption))
                                 }
                                 .frame(maxWidth: .infinity, minHeight: 64)
                                 .foregroundColor(type == t ? .onBrand : .primary)
@@ -681,6 +681,7 @@ struct NewGroupView: View {
                     ForEach(store.sortedFriends) { f in
                         Button {
                             if members.contains(f.id) { members.remove(f.id) } else { members.insert(f.id) }
+                            Haptics.selection()
                         } label: {
                             HStack {
                                 Avatar(person: f, size: 32)
@@ -714,7 +715,7 @@ struct NewGroupView: View {
                         Haptics.success()
                         presentationMode.wrappedValue.dismiss()
                     }
-                    .font(.body.weight(.semibold))
+                    .font(Typeface.ui(.body, .semibold))
                     .disabled(name.trimmingCharacters(in: .whitespaces).isEmpty)
                 }
             }
@@ -758,7 +759,7 @@ struct GroupSettingsView: View {
                         }
                         presentationMode.wrappedValue.dismiss()
                     }
-                    .font(.body.weight(.semibold))
+                    .font(Typeface.ui(.body, .semibold))
                     .disabled((draft?.name.trimmingCharacters(in: .whitespaces).isEmpty) ?? true)
                 }
             }
@@ -790,7 +791,7 @@ struct GroupSettingsView: View {
                         VStack(alignment: .leading) {
                             Text(store.person(id)?.name ?? "?")
                             if let upi = store.person(id)?.upiId, !upi.isEmpty {
-                                Text(upi).font(.caption).foregroundColor(.secondary)
+                                Text(upi).font(Typeface.ui(.caption)).foregroundColor(.secondary)
                             }
                         }
                         Spacer()

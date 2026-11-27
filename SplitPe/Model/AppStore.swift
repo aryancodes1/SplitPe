@@ -267,6 +267,7 @@ final class AppStore: ObservableObject {
         finalizePendingDelete()
         expenses.removeAll { $0.id == e.id }
         log(.expenseDeleted, "You deleted “\(e.isPayment ? "Payment" : e.title)”", detail: Money.format(e.amount, e.currency), groupId: e.groupId)
+        Haptics.delete()
         pendingUndo = UndoItem(expense: e, message: e.isPayment ? "Payment deleted" : "“\(e.title)” deleted")
         save()
     }

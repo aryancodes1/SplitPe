@@ -21,13 +21,13 @@ struct ExpenseDetailView: View {
                 HStack(alignment: .top, spacing: 14) {
                     CategoryIcon(category: e.category, size: 56)
                     VStack(alignment: .leading, spacing: 4) {
-                        Text(e.isPayment ? "Payment" : e.title).font(.title3.weight(.semibold))
+                        Text(e.isPayment ? "Payment" : e.title).font(Typeface.ui(.title3, .semibold))
                         Text(Money.format(e.amount, e.currency))
-                            .font(Font.largeTitle.weight(.bold).monospacedDigit())
+                            .font(Typeface.money(.largeTitle, .bold))
                         Text("Added by \(store.name(e.createdBy) == "You" ? "you" : store.name(e.createdBy)) on \(Fmt.medium.string(from: e.createdAt))")
-                            .font(.footnote).foregroundColor(.secondary)
+                            .font(Typeface.ui(.footnote)).foregroundColor(.secondary)
                         if e.updatedAt.timeIntervalSince(e.createdAt) > 5 {
-                            Text("Updated \(Fmt.ago(e.updatedAt))").font(.footnote).foregroundColor(.secondary)
+                            Text("Updated \(Fmt.ago(e.updatedAt))").font(Typeface.ui(.footnote)).foregroundColor(.secondary)
                         }
                     }
                 }
@@ -62,14 +62,14 @@ struct ExpenseDetailView: View {
                         Image(systemName: "arrow.right").foregroundColor(.secondary)
                         Avatar(person: store.person(to), size: 36)
                         Text("\(store.name(from, full: true)) paid \(store.name(to, full: true)) \(Money.format(e.amount, e.currency))")
-                            .font(.subheadline)
+                            .font(Typeface.ui(.subheadline))
                     }
                     .accessibilityElement(children: .combine)
                 } else {
                     ForEach(Array(e.involvedIds).sorted { a, b in a == store.me.id || (b != store.me.id && store.name(a) < store.name(b)) }, id: \.self) { id in
                         HStack(spacing: 12) {
                             Avatar(person: store.person(id), size: 36)
-                            Text(line(for: id, in: e)).font(.subheadline)
+                            Text(line(for: id, in: e)).font(Typeface.ui(.subheadline))
                         }
                         .accessibilityElement(children: .combine)
                     }
@@ -83,10 +83,10 @@ struct ExpenseDetailView: View {
                             HStack {
                                 Text(item.name)
                                 Spacer()
-                                Text(Money.format(item.amount, e.currency)).font(.body.monospacedDigit())
+                                Text(Money.format(item.amount, e.currency)).font(Typeface.money(.body))
                             }
                             Text(item.participantIds.map { store.name($0) }.joined(separator: ", "))
-                                .font(.caption).foregroundColor(.secondary)
+                                .font(Typeface.ui(.caption)).foregroundColor(.secondary)
                         }
                     }
                     let extra = e.amount - e.items.reduce(0) { $0 + $1.amount }
@@ -94,7 +94,7 @@ struct ExpenseDetailView: View {
                         HStack {
                             Text("Tax, tip & charges").foregroundColor(.secondary)
                             Spacer()
-                            Text(Money.format(extra, e.currency)).font(.body.monospacedDigit()).foregroundColor(.secondary)
+                            Text(Money.format(extra, e.currency)).font(Typeface.money(.body)).foregroundColor(.secondary)
                         }
                     }
                 }
@@ -124,10 +124,10 @@ struct ExpenseDetailView: View {
                         Avatar(person: store.person(c.authorId), size: 28)
                         VStack(alignment: .leading, spacing: 2) {
                             HStack {
-                                Text(store.name(c.authorId, full: true)).font(.footnote.weight(.semibold))
-                                Text(Fmt.ago(c.date)).font(.caption).foregroundColor(.secondary)
+                                Text(store.name(c.authorId, full: true)).font(Typeface.ui(.footnote, .semibold))
+                                Text(Fmt.ago(c.date)).font(Typeface.ui(.caption)).foregroundColor(.secondary)
                             }
-                            Text(c.text).font(.subheadline)
+                            Text(c.text).font(Typeface.ui(.subheadline))
                         }
                     }
                     .padding(.vertical, 2)
@@ -137,10 +137,11 @@ struct ExpenseDetailView: View {
                     TextField("Add a comment", text: $comment)
                     Button {
                         store.addComment(comment.trimmingCharacters(in: .whitespacesAndNewlines), to: e.id)
+                        Haptics.tap()
                         comment = ""
                         endEditing()
                     } label: {
-                        Image(systemName: "arrow.up.circle.fill").font(.title2)
+                        Image(systemName: "arrow.up.circle.fill").font(Typeface.display(.title2))
                     }
                     .buttonStyle(BorderlessButtonStyle())
                     .disabled(comment.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)

@@ -57,20 +57,20 @@ struct SettleUpView: View {
                     ForEach(Array(opts.enumerated()), id: \.offset) { _, item in
                         let (p, gName) = item
                         let other = p.from == me ? p.to : p.from
-                        Button { chosen = p } label: {
+                        Button { chosen = p; Haptics.selection() } label: {
                             HStack(spacing: 12) {
                                 Avatar(person: store.person(other), size: 40)
                                 VStack(alignment: .leading, spacing: 2) {
                                     Text(store.person(other)?.name ?? "?").foregroundColor(.primary)
-                                    Text(gName ?? "Non-group expenses").font(.caption).foregroundColor(.secondary)
+                                    Text(gName ?? "Non-group expenses").font(Typeface.ui(.caption)).foregroundColor(.secondary)
                                 }
                                 Spacer()
                                 VStack(alignment: .trailing, spacing: 2) {
-                                    Text(p.from == me ? "you owe" : "owes you").font(.caption)
-                                    Text(Money.format(p.amount, p.currency)).font(.body.weight(.semibold).monospacedDigit())
+                                    Text(p.from == me ? "you owe" : "owes you").font(Typeface.ui(.caption))
+                                    Text(Money.format(p.amount, p.currency)).font(Typeface.money(.body, .semibold))
                                 }
                                 .foregroundColor(p.from == me ? .owe : .owed)
-                                Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundColor(Color(.tertiaryLabel))
+                                Image(systemName: "chevron.right").font(Typeface.ui(.footnote, .semibold)).foregroundColor(Color(.tertiaryLabel))
                             }
                             .padding(.vertical, 4)
                             .contentShape(Rectangle())
@@ -147,10 +147,10 @@ struct SettleFormView: View {
                         Button {
                             let t = from; from = to; to = t
                             loadPayeeUPI()
-                            Haptics.tap()
+                            Haptics.selection()
                         } label: {
                             Image(systemName: "arrow.left.arrow.right")
-                                .font(.headline)
+                                .font(Typeface.ui(.headline, .semibold))
                                 .frame(width: 44, height: 44)
                                 .background(Circle().fill(Color(.tertiarySystemFill)))
                         }
@@ -159,19 +159,19 @@ struct SettleFormView: View {
                         personMenu(selection: $to, exclude: from)
                     }
                     Text("\(store.name(from, full: true)) \(from == me ? "pay" : "paid") \(store.name(to, full: true))")
-                        .font(.headline)
+                        .font(Typeface.ui(.headline, .semibold))
                         .multilineTextAlignment(.center)
 
                     HStack(alignment: .firstTextBaseline, spacing: 4) {
                         Menu {
                             ForEach(Money.currencies, id: \.self) { c in Button(c) { currency = c } }
                         } label: {
-                            Text(Money.symbol(currency)).font(.system(size: 34, weight: .bold)).foregroundColor(.secondary)
+                            Text(Money.symbol(currency)).font(.system(size: 34, weight: .bold, design: .serif)).foregroundColor(.secondary)
                         }
                         .accessibilityLabel("Currency: \(currency)")
                         TextField("0", text: $amountText)
                             .keyboardType(.decimalPad)
-                            .font(.system(size: amountSize, weight: .bold).monospacedDigit())
+                            .font(.system(size: amountSize, weight: .bold, design: .serif).monospacedDigit())
                             .accessibilityLabel("Amount")
                             .multilineTextAlignment(.center)
                             .fixedSize()
@@ -185,7 +185,7 @@ struct SettleFormView: View {
                         .buttonStyle(SecondaryButtonStyle())
                     }
                     if let g = store.group(preset.groupId) {
-                        Label("In “\(g.name)”", systemImage: "person.3").font(.footnote).foregroundColor(.secondary)
+                        Label("In “\(g.name)”", systemImage: "person.3").font(Typeface.ui(.footnote)).foregroundColor(.secondary)
                     }
                 }
                 .frame(maxWidth: .infinity)
@@ -265,7 +265,7 @@ struct SettleFormView: View {
             }
             .padding(.vertical, 4)
             if !payeeUPI.isEmpty && !payeeValid {
-                Text("A UPI ID looks like name@bank.").font(.footnote).foregroundColor(.owe)
+                Text("A UPI ID looks like name@bank.").font(Typeface.ui(.footnote)).foregroundColor(.owe)
             }
             ForEach(UPIApp.allCases) { app in
                 UPIAppButton(app: app, installed: UPI.isInstalled(app)) { pay(with: app) }
@@ -302,8 +302,8 @@ struct SettleFormView: View {
             VStack(spacing: 6) {
                 Avatar(person: store.person(selection.wrappedValue), size: 64)
                 HStack(spacing: 2) {
-                    Text(store.name(selection.wrappedValue)).font(.subheadline.weight(.medium)).foregroundColor(.primary)
-                    Image(systemName: "chevron.down").font(.caption2.weight(.bold)).foregroundColor(.secondary)
+                    Text(store.name(selection.wrappedValue)).font(Typeface.ui(.subheadline, .medium)).foregroundColor(.primary)
+                    Image(systemName: "chevron.down").font(Typeface.ui(.caption2, .bold)).foregroundColor(.secondary)
                 }
             }
             .frame(minWidth: 88)
@@ -326,6 +326,7 @@ struct SettleFormView: View {
         }
         let note = store.group(preset.groupId).map { "SplitPe · \($0.name)" } ?? "SplitPe settle up"
         let req = UPIRequest(payeeVPA: payeeUPI, payeeName: store.person(to)?.name ?? "", amountMinor: amount, note: note)
+        Haptics.tap()
         UPI.open(app, request: req) { ok in
             if ok {
                 pendingApp = app
@@ -352,9 +353,9 @@ struct UPIAppButton: View {
         Button(action: action) {
             HStack(spacing: 12) {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(app.title).font(.body.weight(.medium)).foregroundColor(.primary).lineLimit(1)
+                    Text(app.title).font(Typeface.ui(.body, .medium)).foregroundColor(.primary).lineLimit(1)
                     Text(installed ? "Opens with the amount filled in" : "Not detected on this iPhone")
-                        .font(.caption).foregroundColor(.secondary)
+                        .font(Typeface.ui(.caption)).foregroundColor(.secondary)
                 }
                 Spacer(minLength: 8)
                 Image(systemName: "arrow.up.right")

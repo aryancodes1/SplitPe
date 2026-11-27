@@ -63,7 +63,7 @@ extension View {
 
     /// Small uppercase label used for section eyebrows and figure captions.
     func eyebrow() -> some View {
-        self.font(.caption.weight(.semibold)).foregroundColor(.secondary).textCase(.uppercase)
+        self.font(Typeface.ui(.caption, .semibold)).foregroundColor(.secondary).textCase(.uppercase)
     }
 }
 
@@ -87,24 +87,26 @@ struct PrimaryButtonStyle: ButtonStyle {
     @Environment(\.isEnabled) private var isEnabled
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(.headline)
+            .font(Typeface.ui(.headline, .semibold))
             .foregroundColor(.onBrand)
             .frame(maxWidth: .infinity, minHeight: 52)
             .padding(.horizontal, 16)
             .background(color.opacity(isEnabled ? (configuration.isPressed ? 0.78 : 1) : 0.3))
             .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .modifier(PressHaptic(isPressed: configuration.isPressed))
     }
 }
 
 struct SecondaryButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(.subheadline.weight(.semibold))
+            .font(Typeface.ui(.subheadline, .semibold))
             .foregroundColor(.primary)
             .padding(.horizontal, 14)
             .frame(minHeight: 36)
             .background(Color.tile.opacity(configuration.isPressed ? 0.6 : 1))
             .clipShape(Capsule())
+            .modifier(PressHaptic(isPressed: configuration.isPressed))
     }
 }
 
@@ -118,12 +120,22 @@ struct ActionTile: View {
                 .font(.system(size: Metrics.iconMD, weight: .regular))
                 .frame(height: 22)
                 .accessibilityHidden(true)
-            Text(title).font(.caption.weight(.medium)).lineLimit(1).minimumScaleFactor(0.8)
+            Text(title).font(Typeface.ui(.caption, .medium)).lineLimit(1).minimumScaleFactor(0.8)
         }
         .foregroundColor(.primary)
         .frame(maxWidth: .infinity, minHeight: 64)
         .background(RoundedRectangle(cornerRadius: Metrics.radius, style: .continuous).fill(Color.tile))
         .contentShape(Rectangle())
+    }
+}
+
+/// Opacity press state plus a soft tap — for the floating add button.
+struct PressableStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .opacity(configuration.isPressed ? 0.8 : 1)
+            .scaleEffect(configuration.isPressed ? 0.97 : 1)
+            .modifier(PressHaptic(isPressed: configuration.isPressed))
     }
 }
 
@@ -141,7 +153,7 @@ struct Avatar: View {
     var body: some View {
         let pair = person.map { Color.avatarPair($0.id) } ?? (Color.tile, Color.secondary)
         Text(person?.initials ?? "?")
-            .font(.system(size: size * 0.36, weight: .semibold))
+            .font(Typeface.uiFixed(size * 0.36, .semibold))
             .foregroundColor(pair.1)
             .frame(width: size, height: size)
             .background(Circle().fill(pair.0))
@@ -182,7 +194,7 @@ struct GroupIcon: View {
         let pair = Color.avatarPair(group.id)
         ZStack(alignment: .bottomTrailing) {
             Text(mono.isEmpty ? "#" : mono)
-                .font(.system(size: size * 0.36, weight: .bold))
+                .font(Typeface.uiFixed(size * 0.36, .bold))
                 .foregroundColor(pair.1)
                 .frame(width: size, height: size)
                 .background(RoundedRectangle(cornerRadius: size * 0.28, style: .continuous).fill(pair.0))
@@ -227,19 +239,19 @@ struct BalanceBadge: View {
             if let first = entries.first {
                 let positive = first.value > 0
                 Text(positive ? owedLabel : oweLabel)
-                    .font(.caption)
+                    .font(Typeface.ui(.caption))
                     .foregroundColor(positive ? .owed : .owe)
                 Text(Money.format(abs(first.value), first.key))
-                    .font(.body.weight(.semibold).monospacedDigit())
+                    .font(Typeface.money(.body, .semibold))
                     .foregroundColor(positive ? .owed : .owe)
                 if entries.count > 1 {
                     Text("+ \(entries.count - 1) more")
-                        .font(.caption2)
+                        .font(Typeface.ui(.caption2))
                         .foregroundColor(.secondary)
                 }
             } else {
                 Text("settled up")
-                    .font(.caption)
+                    .font(Typeface.ui(.caption))
                     .foregroundColor(.secondary)
             }
         }
@@ -290,7 +302,7 @@ struct FloatingAddButton: View {
         Button(action: action) {
             HStack(spacing: 8) {
                 Image(systemName: "plus").font(.system(size: 15, weight: .bold)).accessibilityHidden(true)
-                Text(title).font(.subheadline.weight(.semibold))
+                Text(title).font(Typeface.ui(.subheadline, .semibold))
             }
             .foregroundColor(.onBrand)
             .padding(.horizontal, 20)
@@ -298,7 +310,7 @@ struct FloatingAddButton: View {
             .background(Capsule().fill(Color.brand))
             .shadow(color: Color.black.opacity(0.12), radius: 6, x: 0, y: 3)
         }
-        .buttonStyle(TileButtonStyle())
+        .buttonStyle(PressableStyle())
         .padding(.trailing, 16)
         .padding(.bottom, 12)
     }
@@ -319,8 +331,8 @@ struct EmptyStateView: View {
                 .background(Circle().fill(Color.tile))
                 .accessibilityHidden(true)
                 .padding(.bottom, 4)
-            Text(title).font(.headline).multilineTextAlignment(.center)
-            Text(message).font(.subheadline).foregroundColor(.secondary).multilineTextAlignment(.center)
+            Text(title).font(Typeface.ui(.headline, .semibold)).multilineTextAlignment(.center)
+            Text(message).font(Typeface.ui(.subheadline)).foregroundColor(.secondary).multilineTextAlignment(.center)
             if let t = actionTitle, let a = action {
                 Button(t, action: a).buttonStyle(PrimaryButtonStyle()).padding(.top, 10).frame(maxWidth: 260)
             }
@@ -346,7 +358,7 @@ struct FocusTextField: UIViewRepresentable {
     func makeUIView(context: Context) -> UITextField {
         let tf = UITextField()
         tf.placeholder = placeholder
-        tf.font = .preferredFont(forTextStyle: textStyle)
+        tf.font = Typeface.uiFont(textStyle, size: 20, weight: .medium)
         tf.adjustsFontForContentSizeCategory = true
         tf.autocapitalizationType = capitalization
         tf.returnKeyType = returnKey
@@ -383,9 +395,9 @@ struct NoResultsRow: View {
     let clear: () -> Void
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text("No results for “\(query)”").font(.subheadline.weight(.semibold))
-            Text("Check the spelling or try a shorter word.").font(.footnote).foregroundColor(.secondary)
-            Button("Clear search", action: clear).font(.footnote.weight(.semibold)).buttonStyle(BorderlessButtonStyle())
+            Text("No results for “\(query)”").font(Typeface.ui(.subheadline, .semibold))
+            Text("Check the spelling or try a shorter word.").font(Typeface.ui(.footnote)).foregroundColor(.secondary)
+            Button("Clear search", action: clear).font(Typeface.ui(.footnote, .semibold)).buttonStyle(BorderlessButtonStyle())
                 .frame(minHeight: 44)
         }
         .padding(.vertical, 4)
@@ -458,9 +470,114 @@ struct ImagePicker: UIViewControllerRepresentable {
     }
 }
 
+/// Layered, restrained haptics. Each kind means one thing, so the phone "speaks" consistently.
+/// All calls are no-ops when the user turns haptics off in Account (or the device has none).
 enum Haptics {
-    static func success() { UINotificationFeedbackGenerator().notificationOccurred(.success) }
-    static func tap() { UIImpactFeedbackGenerator(style: .light).impactOccurred() }
+    static let enabledKey = "hapticsEnabled"
+    static var enabled: Bool { UserDefaults.standard.object(forKey: enabledKey) as? Bool ?? true }
+
+    private static let selectionGen = UISelectionFeedbackGenerator()
+    private static let softGen = UIImpactFeedbackGenerator(style: .soft)
+    private static let rigidGen = UIImpactFeedbackGenerator(style: .rigid)
+    private static let notifyGen = UINotificationFeedbackGenerator()
+
+    /// Warm the Taptic Engine so the first tick isn't late.
+    static func prepare() { guard enabled else { return }; selectionGen.prepare(); softGen.prepare(); notifyGen.prepare() }
+
+    /// Picking a value: chips, checkmarks, segments, pickers.
+    static func selection() { guard enabled else { return }; selectionGen.selectionChanged(); selectionGen.prepare() }
+    /// Pressing a primary or secondary control — a soft, low-intensity touch.
+    static func tap() { guard enabled else { return }; softGen.impactOccurred(intensity: 0.55); softGen.prepare() }
+    /// Something was saved or paid.
+    static func success() { guard enabled else { return }; notifyGen.notificationOccurred(.success) }
+    /// The action couldn't complete because of the user's input.
+    static func warning() { guard enabled else { return }; notifyGen.notificationOccurred(.warning) }
+    /// Something was removed.
+    static func delete() { guard enabled else { return }; rigidGen.impactOccurred(intensity: 0.7) }
+    /// Something came back.
+    static func undo() { guard enabled else { return }; softGen.impactOccurred(intensity: 0.9) }
+}
+
+/// Fires a soft tap on touch-down, so the press feels physical before the action runs.
+private struct PressHaptic: ViewModifier {
+    let isPressed: Bool
+    func body(content: Content) -> some View {
+        content.onChange(of: isPressed) { if $0 { Haptics.tap() } }
+    }
+}
+
+// MARK: - Typography
+//
+// "Soothing" pairing, all built into iOS (no downloads, full Dynamic Type):
+// New York — Apple's serif — for titles and every money figure (tabular digits);
+// Avenir Next — a humanist sans with open, round forms — for interface text.
+
+enum Typeface {
+    static func face(_ w: Font.Weight) -> String {
+        switch w {
+        case .medium: return "AvenirNext-Medium"
+        case .semibold: return "AvenirNext-DemiBold"
+        case .bold: return "AvenirNext-Bold"
+        case .heavy, .black: return "AvenirNext-Heavy"
+        default: return "AvenirNext-Regular"
+        }
+    }
+
+    static func size(_ s: Font.TextStyle) -> CGFloat {
+        switch s {
+        case .largeTitle: return 34
+        case .title: return 28
+        case .title2: return 22
+        case .title3: return 20
+        case .headline, .body: return 17
+        case .callout: return 16
+        case .subheadline: return 15
+        case .footnote: return 13
+        case .caption: return 12
+        case .caption2: return 11
+        @unknown default: return 17
+        }
+    }
+
+    /// Interface text in Avenir Next, scaling with the user's text size.
+    static func ui(_ s: Font.TextStyle, _ w: Font.Weight = .regular) -> Font {
+        .custom(face(w), size: size(s), relativeTo: s)
+    }
+    /// Titles in New York.
+    static func display(_ s: Font.TextStyle, _ w: Font.Weight = .semibold) -> Font {
+        Font.system(s, design: .serif).weight(w)
+    }
+    /// Money in New York with tabular figures, so columns of amounts line up.
+    static func money(_ s: Font.TextStyle, _ w: Font.Weight = .semibold) -> Font {
+        Font.system(s, design: .serif).weight(w).monospacedDigit()
+    }
+    /// Fixed-size Avenir for decorative glyphs (avatars, monograms).
+    static func uiFixed(_ size: CGFloat, _ w: Font.Weight = .semibold) -> Font {
+        .custom(face(w), size: size)
+    }
+
+    static func uiFont(_ style: UIFont.TextStyle, size: CGFloat, weight: Font.Weight = .regular) -> UIFont {
+        let base = UIFont(name: face(weight), size: size) ?? .systemFont(ofSize: size)
+        return UIFontMetrics(forTextStyle: style).scaledFont(for: base)
+    }
+
+    static func serifUIFont(size: CGFloat, weight: UIFont.Weight, style: UIFont.TextStyle) -> UIFont {
+        let sys = UIFont.systemFont(ofSize: size, weight: weight)
+        let serif = sys.fontDescriptor.withDesign(.serif).map { UIFont(descriptor: $0, size: size) } ?? sys
+        return UIFontMetrics(forTextStyle: style).scaledFont(for: serif)
+    }
+
+    /// UIKit chrome SwiftUI doesn't style directly: nav titles, bar buttons, segments, tab labels.
+    static func applyUIKitAppearance() {
+        let nav = UINavigationBar.appearance()
+        nav.largeTitleTextAttributes = [.font: serifUIFont(size: 34, weight: .bold, style: .largeTitle)]
+        nav.titleTextAttributes = [.font: uiFont(.headline, size: 17, weight: .semibold)]
+        UIBarButtonItem.appearance().setTitleTextAttributes([.font: uiFont(.body, size: 17, weight: .medium)], for: .normal)
+        let seg = UISegmentedControl.appearance()
+        seg.setTitleTextAttributes([.font: uiFont(.footnote, size: 13, weight: .medium)], for: .normal)
+        seg.setTitleTextAttributes([.font: uiFont(.footnote, size: 13, weight: .semibold)], for: .selected)
+        UITabBarItem.appearance().setTitleTextAttributes([.font: uiFont(.caption2, size: 10, weight: .medium)], for: .normal)
+    }
 }
 
 /// Hides the keyboard (iOS 14 has no FocusState).

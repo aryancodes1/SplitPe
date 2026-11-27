@@ -6,7 +6,6 @@ struct ExpenseDetailView: View {
     let expenseId: UUID
     @State private var route: SheetRoute?
     @State private var comment = ""
-    @State private var confirmDelete = false
     @State private var showReceipt = false
 
     var body: some View {
@@ -150,7 +149,10 @@ struct ExpenseDetailView: View {
             }
 
             Section {
-                Button("Delete \(e.isPayment ? "payment" : "expense")") { confirmDelete = true }
+                Button("Delete \(e.isPayment ? "payment" : "expense")") {
+                    store.deleteExpense(e)
+                    presentationMode.wrappedValue.dismiss()
+                }
                     .foregroundColor(.red)
             }
         }
@@ -163,15 +165,6 @@ struct ExpenseDetailView: View {
                     Button("Edit") { route = .editExpense(e) }
                 }
             }
-        }
-        .alert(isPresented: $confirmDelete) {
-            Alert(title: Text("Delete this \(e.isPayment ? "payment" : "expense")?"),
-                  message: Text("Balances will update for everyone involved. This can’t be undone."),
-                  primaryButton: .destructive(Text("Delete")) {
-                      store.deleteExpense(e)
-                      presentationMode.wrappedValue.dismiss()
-                  },
-                  secondaryButton: .cancel())
         }
         .fullScreenCover(isPresented: $showReceipt) {
             ReceiptViewer(image: store.receiptImage(e.receiptFile))

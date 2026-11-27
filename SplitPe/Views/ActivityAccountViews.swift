@@ -14,19 +14,25 @@ struct ActivityView: View {
         return NavigationView {
             List {
                 if store.activities.isEmpty {
-                    EmptyStateView(symbol: "bolt.horizontal.circle", title: "No activity yet",
+                    EmptyStateView(symbol: "clock", title: "No activity yet",
                                    message: "Expenses, payments and comments show up here as they happen.")
                 } else {
                     Section {
                         SearchField(prompt: "Search activity", text: $search)
-                            .listRowInsets(EdgeInsets(top: 8, leading: 12, bottom: 8, trailing: 12))
+                            .listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 0, trailing: 0))
+                            .listRowBackground(Color.clear)
                     }
-                    Section {
-                        ForEach(items) { a in
-                            if let eid = a.expenseId, store.expense(eid) != nil {
-                                NavigationLink(destination: ExpenseDetailView(expenseId: eid)) { ActivityRow(activity: a) }
-                            } else {
-                                ActivityRow(activity: a)
+                    if items.isEmpty {
+                        NoResultsRow(query: search) { search = "" }
+                    }
+                    ForEach(Self.buckets(items), id: \.0) { title, rows in
+                        Section(header: Text(title).textCase(nil).font(.footnote.weight(.semibold))) {
+                            ForEach(rows) { a in
+                                if let eid = a.expenseId, store.expense(eid) != nil {
+                                    NavigationLink(destination: ExpenseDetailView(expenseId: eid)) { ActivityRow(activity: a) }
+                                } else {
+                                    ActivityRow(activity: a)
+                                }
                             }
                         }
                     }
@@ -36,6 +42,23 @@ struct ActivityView: View {
             .navigationTitle("Activity")
         }
         .navigationViewStyle(StackNavigationViewStyle())
+    }
+
+    /// Today / Yesterday / This week / month names — easier to scan than a flat feed.
+    static func buckets(_ items: [Activity]) -> [(String, [Activity])] {
+        let cal = Calendar.current
+        var order: [String] = []
+        var map: [String: [Activity]] = [:]
+        for a in items {
+            let key: String
+            if cal.isDateInToday(a.date) { key = "Today" }
+            else if cal.isDateInYesterday(a.date) { key = "Yesterday" }
+            else if let d = cal.dateComponents([.day], from: a.date, to: Date()).day, d < 7 { key = "This week" }
+            else { key = Fmt.monthYear.string(from: a.date) }
+            if map[key] == nil { order.append(key) }
+            map[key, default: []].append(a)
+        }
+        return order.map { ($0, map[$0] ?? []) }
     }
 }
 
@@ -89,7 +112,6 @@ struct AccountView: View {
     @EnvironmentObject var store: AppStore
     @State private var route: SheetRoute?
     @State private var editing = false
-    @State private var confirmReset = false
 
     var body: some View {
         NavigationView {
@@ -138,11 +160,8 @@ struct AccountView: View {
                     Button {
                         if let url = store.csvAll() { route = .share([url]) }
                     } label: { Label("Export all expenses (CSV)", systemImage: "square.and.arrow.up") }
-                    if store.groups.isEmpty && store.friends.isEmpty {
-                        Button { store.loadSampleData() } label: { Label("Load sample data", systemImage: "wand.and.stars") }
-                    }
-                    Button { confirmReset = true } label: {
-                        Label("Erase all data", systemImage: "trash").foregroundColor(.red)
+                    NavigationLink(destination: DataManagementView()) {
+                        Label("Manage data", systemImage: "externaldrive")
                     }
                 }
 
@@ -159,15 +178,36 @@ struct AccountView: View {
             .sheet(isPresented: $editing) {
                 ProfileEditView().environmentObject(store).accentColor(.brand)
             }
-            .alert(isPresented: $confirmReset) {
-                Alert(title: Text("Erase all data?"),
-                      message: Text("Every group, friend, expense and receipt on this iPhone will be deleted. This can’t be undone."),
-                      primaryButton: .destructive(Text("Erase")) { store.resetAll() },
-                      secondaryButton: .cancel())
-            }
             .background(EmptyView().sheetHost($route))
         }
         .navigationViewStyle(StackNavigationViewStyle())
+    }
+}
+
+struct DataManagementView: View {
+    @EnvironmentObject var store: AppStore
+    @State private var confirmReset = false
+
+    var body: some View {
+        List {
+            Section(footer: Text("Adds a few friends, two groups and expenses so you can try things out.")) {
+                Button { store.loadSampleData() } label: { Label("Load sample data", systemImage: "wand.and.stars") }
+                    .disabled(!(store.groups.isEmpty && store.friends.isEmpty))
+            }
+            Section(footer: Text("Removes \(store.groups.count) groups, \(store.friends.count) friends and \(store.expenses.count) expenses from this iPhone, then returns to setup.")) {
+                Button { confirmReset = true } label: {
+                    Label("Erase all data", systemImage: "trash").foregroundColor(.red)
+                }
+            }
+        }
+        .listStyle(InsetGroupedListStyle())
+        .navigationTitle("Manage data")
+        .alert(isPresented: $confirmReset) {
+            Alert(title: Text("Erase everything on this iPhone?"),
+                  message: Text("\(store.groups.count) groups, \(store.friends.count) friends, \(store.expenses.count) expenses and all receipts will be deleted. This can’t be undone."),
+                  primaryButton: .destructive(Text("Erase all data")) { store.resetAll() },
+                  secondaryButton: .cancel(Text("Keep my data")))
+        }
     }
 }
 

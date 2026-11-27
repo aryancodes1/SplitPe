@@ -247,6 +247,17 @@ final class ExpenseDraft: ObservableObject {
         return e
     }
 
+    /// True when leaving would lose something the user typed.
+    func isDirty() -> Bool {
+        guard let e = editing else {
+            return !title.trimmingCharacters(in: .whitespaces).isEmpty || !amountText.isEmpty || !notes.isEmpty || receiptImage != nil
+        }
+        guard let b = build(createdBy: e.createdBy) else { return true }
+        return b.title != e.title || b.amount != e.amount || b.paid != e.paid || b.owed != e.owed || b.date != e.date
+            || b.category != e.category || b.notes != e.notes || b.recurrence != e.recurrence || b.groupId != e.groupId
+            || receiptImage != nil || existingReceipt != e.receiptFile
+    }
+
     // MARK: Labels
 
     func payerSummary(_ store: AppStore) -> String {

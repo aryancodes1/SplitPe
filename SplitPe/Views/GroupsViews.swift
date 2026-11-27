@@ -82,10 +82,14 @@ struct GroupsListView: View {
                     .accessibilityLabel("Filter groups")
                 }
                 ToolbarItem(placement: .navigationBarTrailing) {
-                    Button { route = .newGroup } label: {
-                        Image(systemName: "person.3.fill").frame(minWidth: 44, minHeight: 44)
+                    Menu {
+                        Button { route = .newGroup } label: { Label("New group", systemImage: "person.3") }
+                        Button { route = .addFriend } label: { Label("Add friend", systemImage: "person.badge.plus") }
+                        Button { route = .addExpense(ExpensePreset()) } label: { Label("Add expense", systemImage: "plus") }
+                    } label: {
+                        Image(systemName: "plus").imageScale(.large).frame(minWidth: 44, minHeight: 44)
                     }
-                    .accessibilityLabel("New group")
+                    .accessibilityLabel("Create")
                 }
             }
             .sheetHost($route)
@@ -173,6 +177,7 @@ struct GroupRow: View {
             BalanceBadge(dict: net)
         }
         .padding(.vertical, 6)
+        .accessibilityElement(children: .combine)
     }
 
     private func debtLine(_ d: Debt) -> String {
@@ -220,7 +225,8 @@ struct GroupDetailView: View {
                 } else {
                     Section {
                         SearchField(prompt: "Search expenses", text: $search)
-                            .listRowInsets(EdgeInsets(top: 8, leading: 12, bottom: 8, trailing: 12))
+                            .listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 0, trailing: 0))
+                            .listRowBackground(Color.clear)
                     }
                     ForEach(monthOrder, id: \.self) { month in
                         Section(header: Text(month).textCase(nil).font(.footnote.weight(.semibold))) {
@@ -240,7 +246,7 @@ struct GroupDetailView: View {
                         }
                     }
                     if filtered.isEmpty {
-                        Text("No expenses match “\(search)”.").foregroundColor(.secondary)
+                        NoResultsRow(query: search) { search = "" }
                     }
                     Color.clear.frame(height: 60).listRowBackground(Color.clear)
                 }
@@ -250,7 +256,7 @@ struct GroupDetailView: View {
             FloatingAddButton { route = .addExpense(ExpensePreset(groupId: group.id)) }
         }
         .navigationTitle(group.name)
-        .navigationBarTitleDisplayMode(.inline)
+        .navigationBarTitleDisplayMode(.large)
         .toolbar {
             ToolbarItemGroup(placement: .navigationBarTrailing) {
                 Button {
@@ -277,18 +283,19 @@ private struct GroupHeader: View {
     var body: some View {
         let mine = store.debts(in: group).filter { $0.from == store.me.id || $0.to == store.me.id }
         VStack(alignment: .leading, spacing: 14) {
-            HStack(spacing: 14) {
-                GroupIcon(group: group, size: 60)
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(group.name).font(.title2.weight(.bold))
-                    Text("\(group.memberIds.count) people · \(group.type.title)").font(.subheadline).foregroundColor(.secondary)
+            HStack(spacing: 12) {
+                GroupIcon(group: group, size: 44)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("\(group.memberIds.count) people · \(group.type.title)").font(.subheadline.weight(.medium))
+                    Text(group.simplifyDebts ? "Debts simplified" : "Debts not simplified").font(.caption).foregroundColor(.secondary)
                 }
+                .accessibilityElement(children: .combine)
             }
             VStack(alignment: .leading, spacing: 4) {
                 if mine.isEmpty {
                     Text("You are all settled up in this group.").font(.subheadline).foregroundColor(.secondary)
                 } else {
-                    ForEach(mine) { d in
+                    ForEach(mine.prefix(3)) { d in
                         if d.to == store.me.id {
                             (Text(store.name(d.from, full: true)) + Text(" owes you ") + Text(Money.format(d.amount, d.currency)).bold())
                                 .font(.subheadline).foregroundColor(.owed)
@@ -296,6 +303,12 @@ private struct GroupHeader: View {
                             (Text("You owe \(store.name(d.to, full: true)) ") + Text(Money.format(d.amount, d.currency)).bold())
                                 .font(.subheadline).foregroundColor(.owe)
                         }
+                    }
+                    if mine.count > 3 {
+                        Button("+ \(mine.count - 3) more · See all balances") { push = .balances }
+                            .font(.footnote.weight(.semibold))
+                            .buttonStyle(BorderlessButtonStyle())
+                            .frame(minHeight: 44)
                     }
                 }
             }
@@ -845,11 +858,11 @@ struct GroupSettingsView: View {
         .alert(isPresented: $confirmDelete) {
             Alert(title: Text("Delete “\(g.wrappedValue.name)”?"),
                   message: Text("All expenses and payments in this group will be removed. This can’t be undone."),
-                  primaryButton: .destructive(Text("Delete")) {
+                  primaryButton: .destructive(Text("Delete group")) {
                       if let real = store.group(groupId) { store.deleteGroup(real) }
                       presentationMode.wrappedValue.dismiss()
                   },
-                  secondaryButton: .cancel())
+                  secondaryButton: .cancel(Text("Keep group")))
         }
     }
 }

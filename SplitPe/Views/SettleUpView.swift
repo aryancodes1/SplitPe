@@ -114,6 +114,7 @@ struct SettleFormView: View {
     @State private var awaitingReturn = false
     @State private var alert: AlertKind?
     @State private var share: ShareItem?
+    @ScaledMetric(relativeTo: .largeTitle) private var amountSize: CGFloat = 48
 
     enum AlertKind: Identifiable {
         case confirm(UPIApp), notInstalled(UPIApp), invalid(String)
@@ -170,10 +171,18 @@ struct SettleFormView: View {
                         .accessibilityLabel("Currency: \(currency)")
                         TextField("0", text: $amountText)
                             .keyboardType(.decimalPad)
-                            .font(.system(size: 48, weight: .bold))
+                            .font(.system(size: amountSize, weight: .bold).monospacedDigit())
+                            .accessibilityLabel("Amount")
                             .multilineTextAlignment(.center)
                             .fixedSize()
                             .frame(minWidth: 80)
+                    }
+                    if preset.amount > 0 && amount != preset.amount {
+                        Button("Use full balance · \(Money.format(preset.amount, preset.currency))") {
+                            amountText = Money.inputString(preset.amount)
+                            currency = preset.currency
+                        }
+                        .buttonStyle(SecondaryButtonStyle())
                     }
                     if let g = store.group(preset.groupId) {
                         Label("In “\(g.name)”", systemImage: "person.3").font(.footnote).foregroundColor(.secondary)
@@ -241,15 +250,20 @@ struct SettleFormView: View {
 
     private var upiSection: some View {
         Section(header: Text("Pay with UPI").textCase(nil)) {
+            VStack(alignment: .leading, spacing: 4) {
+                Text("Paying to UPI ID").eyebrow()
             HStack {
                 Image(systemName: payeeValid ? "checkmark.seal.fill" : "at")
                     .foregroundColor(payeeValid ? .owed : .secondary)
                     .frame(width: 24)
-                TextField("\(store.person(to)?.firstName ?? "Their") UPI ID, e.g. name@okaxis", text: $payeeUPI)
+                TextField("e.g. name@okaxis", text: $payeeUPI)
                     .keyboardType(.emailAddress)
                     .autocapitalization(.none)
                     .disableAutocorrection(true)
+                    .accessibilityLabel("\(store.person(to)?.firstName ?? "Recipient")’s UPI ID")
             }
+            }
+            .padding(.vertical, 4)
             if !payeeUPI.isEmpty && !payeeValid {
                 Text("A UPI ID looks like name@bank.").font(.footnote).foregroundColor(.owe)
             }

@@ -9,6 +9,9 @@ struct AddExpenseView: View {
     @StateObject private var draft = ExpenseDraft()
     @State private var picker: PickerSource?
     @State private var showErrors = false
+    @State private var confirmDiscard = false
+    @State private var showCategories = false
+    @ScaledMetric(relativeTo: .largeTitle) private var amountSize: CGFloat = 34
 
     enum PickerSource: Int, Identifiable { case camera, library; var id: Int { rawValue } }
 
@@ -40,11 +43,20 @@ struct AddExpenseView: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancel") { presentationMode.wrappedValue.dismiss() }
+                    Button("Cancel") {
+                        if draft.isDirty() { confirmDiscard = true } else { presentationMode.wrappedValue.dismiss() }
+                    }
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Save") { save() }.font(.body.weight(.semibold))
                 }
+            }
+            .actionSheet(isPresented: $confirmDiscard) {
+                ActionSheet(title: Text(editing == nil ? "Discard this expense?" : "Discard your changes?"),
+                            message: Text("What you’ve entered won’t be saved."),
+                            buttons: [.destructive(Text(editing == nil ? "Discard expense" : "Discard changes")) {
+                                presentationMode.wrappedValue.dismiss()
+                            }, .cancel(Text("Keep editing"))])
             }
             .sheet(item: $picker) { src in
                 ImagePicker(source: src == .camera ? .camera : .photoLibrary) { draft.receiptImage = $0 }
@@ -89,15 +101,19 @@ struct AddExpenseView: View {
     private var mainSection: some View {
         Section {
             HStack(spacing: 12) {
-                NavigationLink(destination: CategoryPickerView(draft: draft)) {
+                // Button + hidden link: a NavigationLink inside a form row draws a stray chevron.
+                Button { showCategories = true } label: {
                     CategoryIcon(category: draft.category, size: 44)
                 }
-                .buttonStyle(PlainButtonStyle())
+                .buttonStyle(BorderlessButtonStyle())
                 .fixedSize()
+                .background(NavigationLink(destination: CategoryPickerView(draft: draft), isActive: $showCategories) { EmptyView() }.opacity(0))
                 .accessibilityLabel("Category: \(draft.category.title)")
-                TextField("Enter a description", text: $draft.title)
-                    .font(.title3)
-                    .autocapitalization(.sentences)
+                .accessibilityHint("Choose a category")
+                FocusTextField(placeholder: "What was it for?", text: $draft.title,
+                               autofocus: editing == nil, returnKey: .next, onReturn: { endEditing() })
+                    .frame(minHeight: 44)
+                    .accessibilityLabel("Description")
             }
             .padding(.vertical, 4)
 
@@ -116,14 +132,16 @@ struct AddExpenseView: View {
                 .accessibilityLabel("Currency: \(draft.currency)")
                 TextField("0.00", text: $draft.amountText)
                     .keyboardType(.decimalPad)
-                    .font(.system(size: 34, weight: .bold))
+                    .font(.system(size: amountSize, weight: .bold).monospacedDigit())
+                    .accessibilityLabel("Amount")
             }
             .padding(.vertical, 4)
         }
     }
 
     @ViewBuilder private var errorFooter: some View {
-        if showErrors, let err = draft.validationError {
+        // Split/payer problems show as you type; the empty-description nudge waits for Save.
+        if let err = draft.validationError, showErrors || (draft.total > 0 && err != "Enter a description.") {
             Label(err, systemImage: "exclamationmark.circle.fill").foregroundColor(.owe)
         }
     }

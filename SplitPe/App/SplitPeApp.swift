@@ -29,8 +29,22 @@ struct SplitPeApp: App {
 }
 
 struct RootTabView: View {
+    @EnvironmentObject var store: AppStore
     @State private var tab = 0
     var body: some View {
+        ZStack(alignment: .bottom) {
+            tabs
+            if let item = store.pendingUndo {
+                UndoBanner(item: item)
+                    .padding(.horizontal, 16)
+                    .padding(.bottom, 150)
+                    .transition(.move(edge: .bottom).combined(with: .opacity))
+                    .id(item.id)
+            }
+        }
+    }
+
+    private var tabs: some View {
         TabView(selection: $tab) {
             GroupsListView()
                 .tabItem { Label("Groups", systemImage: "person.3.fill") }.tag(0)
@@ -40,6 +54,40 @@ struct RootTabView: View {
                 .tabItem { Label("Activity", systemImage: "clock.fill") }.tag(2)
             AccountView()
                 .tabItem { Label("Account", systemImage: "person.crop.circle.fill") }.tag(3)
+        }
+    }
+}
+
+/// Snackbar-style Undo: visible for 8 s, then the delete becomes final.
+struct UndoBanner: View {
+    @EnvironmentObject var store: AppStore
+    let item: AppStore.UndoItem
+    var body: some View {
+        HStack(spacing: 12) {
+            Image(systemName: "trash").font(.system(size: 15, weight: .regular)).accessibilityHidden(true)
+            Text(item.message).font(.subheadline).lineLimit(1)
+            Spacer(minLength: 8)
+            Button {
+                withAnimation(.easeOut(duration: 0.2)) { store.undoDelete() }
+                Haptics.tap()
+            } label: {
+                Text("Undo").font(.subheadline.weight(.semibold)).frame(minWidth: 44, minHeight: 44)
+            }
+        }
+        .foregroundColor(.onBrand)
+        .padding(.leading, 16)
+        .padding(.trailing, 8)
+        .frame(minHeight: 52)
+        .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Color.brand))
+        .shadow(color: Color.black.opacity(0.15), radius: 10, x: 0, y: 4)
+        .accessibilityElement(children: .contain)
+        .onAppear {
+            UIAccessibility.post(notification: .announcement, argument: "\(item.message). Undo available.")
+            let id = item.id
+            DispatchQueue.main.asyncAfter(deadline: .now() + 8) {
+                guard store.pendingUndo?.id == id else { return }
+                withAnimation(.easeIn(duration: 0.2)) { store.finalizePendingDelete() }
+            }
         }
     }
 }

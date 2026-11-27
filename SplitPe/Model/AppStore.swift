@@ -17,6 +17,14 @@ final class AppStore: ObservableObject {
     @Published var expenses: [Expense]
     @Published var activities: [Activity]
     @Published var settings: AppSettings
+    @Published var pendingUndo: UndoItem?
+
+    struct UndoItem: Identifiable {
+        let id = UUID()
+        let expense: Expense
+        let message: String
+        let date = Date()
+    }
 
     private static let saveQueue = DispatchQueue(label: "splitpe.save", qos: .utility)
     private static var docs: URL { FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0] }
@@ -254,11 +262,28 @@ final class AppStore: ObservableObject {
         save()
     }
 
+    /// Removes at once and offers Undo (routine, reversible) instead of an "Are you sure?" alert.
     func deleteExpense(_ e: Expense) {
+        finalizePendingDelete()
         expenses.removeAll { $0.id == e.id }
-        if let f = e.receiptFile { try? FileManager.default.removeItem(at: Self.receiptsDir.appendingPathComponent(f)) }
-        log(.expenseDeleted, "You deleted “\(e.title)”", detail: Money.format(e.amount, e.currency), groupId: e.groupId)
+        log(.expenseDeleted, "You deleted “\(e.isPayment ? "Payment" : e.title)”", detail: Money.format(e.amount, e.currency), groupId: e.groupId)
+        pendingUndo = UndoItem(expense: e, message: e.isPayment ? "Payment deleted" : "“\(e.title)” deleted")
         save()
+    }
+
+    func undoDelete() {
+        guard let item = pendingUndo else { return }
+        pendingUndo = nil
+        if !expenses.contains(where: { $0.id == item.expense.id }) { expenses.append(item.expense) }
+        activities.removeAll { $0.kind == .expenseDeleted && $0.date > item.date.addingTimeInterval(-2) }
+        save()
+    }
+
+    /// Called when the Undo window closes: only now is the receipt file removed.
+    func finalizePendingDelete() {
+        guard let item = pendingUndo else { return }
+        pendingUndo = nil
+        if let f = item.expense.receiptFile { try? FileManager.default.removeItem(at: Self.receiptsDir.appendingPathComponent(f)) }
     }
 
     func addComment(_ text: String, to expenseId: UUID) {

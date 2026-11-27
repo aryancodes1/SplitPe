@@ -331,6 +331,67 @@ struct EmptyStateView: View {
     }
 }
 
+/// UIKit-backed field that can take focus on appear and act on Return.
+struct FocusTextField: UIViewRepresentable {
+    let placeholder: String
+    @Binding var text: String
+    var textStyle: UIFont.TextStyle = .title3
+    var autofocus = false
+    var capitalization: UITextAutocapitalizationType = .sentences
+    var returnKey: UIReturnKeyType = .done
+    var onReturn: (() -> Void)? = nil
+
+    func makeCoordinator() -> Coordinator { Coordinator(self) }
+
+    func makeUIView(context: Context) -> UITextField {
+        let tf = UITextField()
+        tf.placeholder = placeholder
+        tf.font = .preferredFont(forTextStyle: textStyle)
+        tf.adjustsFontForContentSizeCategory = true
+        tf.autocapitalizationType = capitalization
+        tf.returnKeyType = returnKey
+        tf.clearButtonMode = .whileEditing
+        tf.delegate = context.coordinator
+        tf.addTarget(context.coordinator, action: #selector(Coordinator.changed(_:)), for: .editingChanged)
+        tf.setContentHuggingPriority(.defaultLow, for: .horizontal)
+        tf.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+        if autofocus {
+            // Wait for the sheet's presentation animation so the keyboard rises with it.
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) { tf.becomeFirstResponder() }
+        }
+        return tf
+    }
+
+    func updateUIView(_ tf: UITextField, context: Context) {
+        context.coordinator.parent = self
+        if tf.text != text { tf.text = text }
+    }
+
+    final class Coordinator: NSObject, UITextFieldDelegate {
+        var parent: FocusTextField
+        init(_ p: FocusTextField) { parent = p }
+        @objc func changed(_ tf: UITextField) { parent.text = tf.text ?? "" }
+        func textFieldShouldReturn(_ tf: UITextField) -> Bool {
+            if let r = parent.onReturn { r() } else { tf.resignFirstResponder() }
+            return true
+        }
+    }
+}
+
+struct NoResultsRow: View {
+    let query: String
+    let clear: () -> Void
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text("No results for “\(query)”").font(.subheadline.weight(.semibold))
+            Text("Check the spelling or try a shorter word.").font(.footnote).foregroundColor(.secondary)
+            Button("Clear search", action: clear).font(.footnote.weight(.semibold)).buttonStyle(BorderlessButtonStyle())
+                .frame(minHeight: 44)
+        }
+        .padding(.vertical, 4)
+    }
+}
+
 // MARK: - Appearance
 
 enum AppearanceMode: String, Codable, CaseIterable, Identifiable {

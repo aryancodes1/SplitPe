@@ -35,7 +35,8 @@ struct FriendsListView: View {
                     } else {
                         Section {
                             SearchField(prompt: "Search friends", text: $search)
-                                .listRowInsets(EdgeInsets(top: 8, leading: 12, bottom: 8, trailing: 12))
+                                .listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 0, trailing: 0))
+                            .listRowBackground(Color.clear)
                         }
                         Section(header: Text(filter.rawValue).textCase(nil).font(.footnote.weight(.semibold))) {
                             ForEach(visible, id: \.0.id) { p, bal in
@@ -52,9 +53,16 @@ struct FriendsListView: View {
                                         BalanceBadge(dict: bal, owedLabel: "owes you", oweLabel: "you owe")
                                     }
                                     .padding(.vertical, 4)
+                                    .accessibilityElement(children: .combine)
                                 }
                             }
-                            if visible.isEmpty { Text("No friends match.").foregroundColor(.secondary) }
+                            if visible.isEmpty {
+                                if search.isEmpty {
+                                    Text("No friends match this filter.").foregroundColor(.secondary)
+                                } else {
+                                    NoResultsRow(query: search) { search = "" }
+                                }
+                            }
                         }
                         Section {
                             Button { route = .addFriend } label: { Label("Add more friends", systemImage: "person.crop.circle.badge.plus") }
@@ -190,11 +198,11 @@ struct FriendDetailView: View {
             .alert(isPresented: $confirmDelete) {
                 Alert(title: Text("Remove \(friend.name)?"),
                       message: Text("Your settled non-group expenses with them will be removed."),
-                      primaryButton: .destructive(Text("Remove")) {
+                      primaryButton: .destructive(Text("Remove friend")) {
                           store.deleteFriend(friendId)
                           presentationMode.wrappedValue.dismiss()
                       },
-                      secondaryButton: .cancel())
+                      secondaryButton: .cancel(Text("Keep")))
             }
             .sheetHost($route)
         )

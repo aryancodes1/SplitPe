@@ -83,7 +83,7 @@ struct OnboardingView: View {
         VStack(alignment: .leading, spacing: 20) {
             StepHeader(title: "What should friends call you?", subtitle: "Your name appears on expenses you add and on payment requests.")
             FieldBox(label: "Full name") {
-                TextField("e.g. Aryan Kaul", text: $name)
+                TextField("e.g. Aryan Kaul", text: $name, onCommit: { if nameValid { endEditing(); withAnimation { step = 2 } } })
                     .textContentType(.name)
                     .autocapitalization(.words)
             }
@@ -101,7 +101,7 @@ struct OnboardingView: View {
                        subtitle: "Friends who owe you can pay straight into your account. It’s stored only on this iPhone.")
             FieldBox(label: "UPI ID") {
                 HStack {
-                    TextField("yourname@okhdfcbank", text: $upi)
+                    TextField("yourname@okhdfcbank", text: $upi, onCommit: { if upiValid { endEditing(); withAnimation { step = 3 } } })
                         .keyboardType(.emailAddress)
                         .autocapitalization(.none)
                         .disableAutocorrection(true)
